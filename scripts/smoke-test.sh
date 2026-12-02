@@ -140,6 +140,16 @@ compose exec -T hmi sh -ec '
 ' > "$artifact_dir/hmi-binaries.txt"
 printf 'PASS: HMI runtime executables are installed\n'
 
+compose exec -T wireshark sh -ec '
+  for program in wireshark tshark dumpcap lxterminal x-terminal-emulator \
+    tint2 htop tcpdump nano tmux vim; do
+    command -v "$program" || exit 1
+  done
+  test -s /root/.config/openbox/menu.xml
+  test -s /root/.config/tint2/tint2rc
+' > "$artifact_dir/desktop-tools.txt"
+printf 'PASS: Existing desktop menu, taskbar, and terminal tools are installed\n'
+
 hmi_netns=$(compose exec -T hmi readlink /proc/self/ns/net)
 wireshark_netns=$(compose exec -T wireshark readlink /proc/self/ns/net)
 [[ -n "$hmi_netns" && "$hmi_netns" == "$wireshark_netns" ]]

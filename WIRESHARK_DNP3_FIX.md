@@ -12,16 +12,9 @@
 
 ## 1. Add to `docker-compose.yml` (a new service under `services:`)
 
-The farm now builds its own Wireshark image with `Dockerfile.wireshark`; the
-Dockerfile, common Supervisor configuration, and `scripts/start-wireshark.sh`
-launcher are maintained in this repository. Keep the example below aligned
-with that local build instead of restoring a prebuilt turbine image reference.
-
 ```yaml
   wireshark:
-    build:
-      context: .
-      dockerfile: Dockerfile.wireshark
+    image: ghcr.io/patsec/wind-turbine/tools:main
     init: true
     privileged: true            # required for capturing traffic
     network_mode: "service:hmi" # share the farm hmi container's namespace so Wireshark sees tailscale0 / DNP3
@@ -40,7 +33,7 @@ with that local build instead of restoring a prebuilt turbine image reference.
 [program:wireshark]
 priority=1
 environment=DISPLAY=:1
-command=/usr/local/bin/start-wireshark
+command=/usr/bin/wireshark
 autorestart=false
 stdout_logfile=/dev/fd/1
 stdout_logfile_maxbytes=0
@@ -67,7 +60,3 @@ Ensure the noVNC port (8080) is forwarded so students can open the Wireshark GUI
 
 ## Result
 With this in place, in the farm Codespace students open the noVNC Wireshark, pick the `tailscale0` interface, and filter `dnp3` to watch the farm poll each turbine live — no tshark detour needed. The `tshark` method stays in Lab 2 as a reliable fallback and for producing a `.pcap` to open in Wireshark.
-
-The current Codespaces creation hook runs `docker compose build`. The HMI and
-Wireshark images are built locally, so setup no longer requires access to the
-upstream or companion turbine application-image packages.

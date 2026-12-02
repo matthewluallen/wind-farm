@@ -54,3 +54,25 @@ sync. Resolve replacement image tags to digests before changing the Dockerfile.
 For Node packages, update `package.json` and regenerate its lock with npm.
 Build both farm images and exercise the HMI and Wireshark before changing the
 versions used by the class.
+
+## Maintaining an existing Codespace
+
+Student setup remains automatic: create the farm Codespace on `main` and use
+the same lab ports. The first creation compiles the local application images
+and can take several minutes; subsequent builds reuse Docker's cache.
+
+For maintenance of an existing checkout, pull the current branch and rebuild:
+
+```sh
+git pull --ff-only
+docker compose build
+docker compose up -d
+```
+
+To identify a failed build step without changing the student workflow, build
+each service separately:
+
+```sh
+docker compose build hmi
+docker compose build wireshark
+```
