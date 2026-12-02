@@ -1,6 +1,6 @@
 {
   "name": "wind-farm",
-  "image": "debian:bookworm",
+  "image": "debian:bookworm@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75",
   "customizations": {
     "vscode": {
       "settings": {
@@ -24,6 +24,6 @@
       "label": "Wireshark"
     }
   },
-  "onCreateCommand": "apt update && apt install -y iproute2 && docker compose pull",
+  "onCreateCommand": "apt update && apt install -y iproute2 && docker compose build",
   "postStartCommand": "docker compose up -d"
 }

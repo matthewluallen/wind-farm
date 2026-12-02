@@ -1,0 +1,12 @@
+{
+  "name": "wind-farm-hmi-node-red",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Pinned Node-RED dependencies for the wind farm HMI image",
+  "dependencies": {
+    "@node-red-contrib-themes/theme-collection": "4.1.1",
+    "node-red": "4.1.18",
+    "node-red-dashboard": "3.6.6",
+    "zeromq": "6.8.0"
+  }
+}

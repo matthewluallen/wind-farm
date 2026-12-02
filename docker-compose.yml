@@ -1,6 +1,8 @@
 services:
   hmi:
-    image: ghcr.io/patsec/ot-sim/ot-sim:main
+    build:
+      context: .
+      dockerfile: Dockerfile.hmi
     init: true
     cap_add:
     - NET_ADMIN # for Tailscale
@@ -20,7 +22,9 @@ services:
     # and live-capture the farm<->turbine DNP3. (The turbine repo uses network_mode:
     # host because its Modbus is on host interfaces; the farm's DNP3 rides Tailscale
     # inside the hmi container, so we join that namespace instead.)
-    image: ghcr.io/patsec/wind-turbine/tools:main
+    build:
+      context: .
+      dockerfile: Dockerfile.wireshark
     init: true
     privileged: true # required for capturing traffic
     network_mode: "service:hmi"

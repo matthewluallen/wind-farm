@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "description": "Pinned source snapshots used by Dockerfile.hmi. Original archives retain upstream licensing and attribution.",
+  "sources": [
+    {
+      "name": "ot-sim",
+      "repository": "https://github.com/patsec/ot-sim",
+      "commit": "9dc33047ff9fb474e61c8931c7dac7bf98df38ef",
+      "download_url": "https://codeload.github.com/patsec/ot-sim/tar.gz/9dc33047ff9fb474e61c8931c7dac7bf98df38ef",
+      "archive": "archives/ot-sim-9dc33047ff9fb474e61c8931c7dac7bf98df38ef.tar.gz",
+      "sha256": "4254b2410a1fa32d39fd9181f7e5649d49499e685b5b33bb1f7c244b3b639191",
+      "bytes": 146106,
+      "extract_to": "ot-sim"
+    },
+    {
+      "name": "cppzmq",
+      "repository": "https://github.com/zeromq/cppzmq",
+      "commit": "dd663fafd830466d34cba278c2cfd0f92eb67614",
+      "download_url": "https://codeload.github.com/zeromq/cppzmq/tar.gz/dd663fafd830466d34cba278c2cfd0f92eb67614",
+      "archive": "archives/cppzmq-dd663fafd830466d34cba278c2cfd0f92eb67614.tar.gz",
+      "sha256": "38a7fb70313f8d709812d1c2bc737079b67e4bc9a17f7ba827af1661d20c5efc",
+      "bytes": 46346,
+      "extract_to": "ot-sim/src/c++/deps/cppzmq"
+    },
+    {
+      "name": "fmt",
+      "repository": "https://github.com/fmtlib/fmt",
+      "commit": "b6f4ceaed0a0a24ccf575fab6c56dd50ccf6f1a9",
+      "download_url": "https://codeload.github.com/fmtlib/fmt/tar.gz/b6f4ceaed0a0a24ccf575fab6c56dd50ccf6f1a9",
+      "archive": "archives/fmt-b6f4ceaed0a0a24ccf575fab6c56dd50ccf6f1a9.tar.gz",
+      "sha256": "de3061d275cb5c09c30dd809fcb425dce5bfd1dededcb272231263c95de05c61",
+      "bytes": 826246,
+      "extract_to": "ot-sim/src/c++/deps/fmt"
+    },
+    {
+      "name": "json",
+      "repository": "https://github.com/nlohmann/json",
+      "commit": "4f8fba14066156b73f1189a2b8bd568bde5284c5",
+      "download_url": "https://codeload.github.com/nlohmann/json/tar.gz/4f8fba14066156b73f1189a2b8bd568bde5284c5",
+      "archive": "archives/json-4f8fba14066156b73f1189a2b8bd568bde5284c5.tar.gz",
+      "sha256": "4a8265a62a356698a37b5b1aa4fce3a0146e317bc70ef954ca0d179276cb9cdb",
+      "bytes": 7023935,
+      "extract_to": "ot-sim/src/c++/deps/json"
+    },
+    {
+      "name": "opendnp3",
+      "repository": "https://github.com/dnp3/opendnp3",
+      "commit": "26b4c01e4839bbbda8866655e086471c4917ee53",
+      "download_url": "https://codeload.github.com/dnp3/opendnp3/tar.gz/26b4c01e4839bbbda8866655e086471c4917ee53",
+      "archive": "archives/opendnp3-26b4c01e4839bbbda8866655e086471c4917ee53.tar.gz",
+      "sha256": "92a378907dde3856f1c8cd33ed391398df2865282a261448f0e710b87363e2f1",
+      "bytes": 609352,
+      "extract_to": "ot-sim/src/c++/deps/opendnp3"
+    },
+    {
+      "name": "asio",
+      "repository": "https://github.com/chriskohlhoff/asio",
+      "commit": "a304654bc68a15df0bca038114a4ace020a39aed",
+      "download_url": "https://codeload.github.com/chriskohlhoff/asio/tar.gz/a304654bc68a15df0bca038114a4ace020a39aed",
+      "archive": "archives/asio-a304654bc68a15df0bca038114a4ace020a39aed.tar.gz",
+      "sha256": "0181fad283d40bea4bf5e951fa49987444fec0cb75d297c97dcf1be360dabdf0",
+      "bytes": 1275797,
+      "extract_to": "deps/asio"
+    },
+    {
+      "name": "exe4cpp",
+      "repository": "https://github.com/automatak/exe4cpp",
+      "commit": "fb878a4de598ba9d6e4338afebf83f96e03af1b8",
+      "download_url": "https://codeload.github.com/automatak/exe4cpp/tar.gz/fb878a4de598ba9d6e4338afebf83f96e03af1b8",
+      "archive": "archives/exe4cpp-fb878a4de598ba9d6e4338afebf83f96e03af1b8.tar.gz",
+      "sha256": "f86023c6504e3bfee6f78faad1b4ed2d50f6c3173b1040585c3621b8236579da",
+      "bytes": 96791,
+      "extract_to": "deps/exe4cpp"
+    },
+    {
+      "name": "ser4cpp",
+      "repository": "https://github.com/automatak/ser4cpp",
+      "commit": "3c449734dc530a8f465eb0982de29165cc4e23d5",
+      "download_url": "https://codeload.github.com/automatak/ser4cpp/tar.gz/3c449734dc530a8f465eb0982de29165cc4e23d5",
+      "archive": "archives/ser4cpp-3c449734dc530a8f465eb0982de29165cc4e23d5.tar.gz",
+      "sha256": "1ff34b250cf7de420e58407bf5107f311a85014912fd2a6581ffd7278337933b",
+      "bytes": 101457,
+      "extract_to": "deps/ser4cpp"
+    }
+  ]
+}

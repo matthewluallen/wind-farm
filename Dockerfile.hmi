@@ -1,0 +1,78 @@
+# The farm's OT-sim source and native dependencies are stored in vendor/.
+# No patsec or wind-turbine application image is pulled during this build.
+
+FROM debian:bookworm@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 AS sources
+COPY vendor/ /opt/vendor/
+COPY build/extract-hmi-sources.sh /usr/local/libexec/extract-hmi-sources.sh
+RUN bash /usr/local/libexec/extract-hmi-sources.sh /opt/vendor /usr/local/src
+
+FROM golang:1.25-bookworm@sha256:3b4a11519ad929d1e1d261a12cff056f0c85b735253d7d861346b9c6f8b36437 AS go-build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libzmq3-dev make pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=sources /usr/local/src/ot-sim/src/go/ /usr/local/src/ot-sim/src/go/
+WORKDIR /usr/local/src/ot-sim/src/go
+# The farm uses these four Go modules. Its configuration does not need the
+# turbine's Python/HELICS, SunSpec, MQTT, Modbus or Telnet modules.
+RUN make bin/ot-sim-cpu-module bin/ot-sim-logic-module \
+         bin/ot-sim-node-red-module bin/ot-sim-tailscale-module \
+    && mkdir -p /out/bin \
+    && cp bin/ot-sim-cpu-module bin/ot-sim-logic-module \
+          bin/ot-sim-node-red-module bin/ot-sim-tailscale-module /out/bin/
+
+FROM debian:bookworm@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75 AS native-build
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       build-essential cmake libboost-dev libczmq-dev libxml2-dev libzmq3-dev pkg-config \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=sources /usr/local/src/ /usr/local/src/
+ARG BUILD_JOBS=2
+# Override all OpenDNP3 FetchContent sources with the checked local snapshots.
+# No .git directory is included, so OT-sim's optional submodule updater is idle.
+RUN cmake -S /usr/local/src/ot-sim -B /tmp/ot-sim-build \
+       -DCMAKE_BUILD_TYPE=Release \
+       -DBUILD_E2E=OFF \
+       -DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+       -DFETCHCONTENT_SOURCE_DIR_ASIO=/usr/local/src/deps/asio \
+       -DFETCHCONTENT_SOURCE_DIR_EXE4CPP=/usr/local/src/deps/exe4cpp \
+       -DFETCHCONTENT_SOURCE_DIR_SER4CPP=/usr/local/src/deps/ser4cpp \
+    && cmake --build /tmp/ot-sim-build --parallel "$BUILD_JOBS" \
+    && DESTDIR=/out cmake --install /tmp/ot-sim-build
+
+FROM node:22-bookworm@sha256:7c400d78797d8cbe3f6bb21d2227b86af4cd24b0014cc9f62ff989cc16de988e AS node-deps
+WORKDIR /root/.node-red
+COPY build/hmi-node-red/package.json build/hmi-node-red/package-lock.json ./
+RUN npm ci --omit=dev --no-audit --no-fund \
+    && node -e 'require("zeromq")' \
+    && npm cache clean --force
+# Node-RED discovers this local node package under userDir/nodes. Its zeromq
+# import resolves to the single locked installation in userDir/node_modules.
+COPY --from=sources /usr/local/src/ot-sim/src/js/node-red/ ./nodes/ot-sim/
+
+# Tailscale is a standard public dependency; copy only its version-pinned
+# client/daemon binaries, without relying on its container entrypoint.
+FROM tailscale/tailscale:v1.104.7@sha256:72c1e19e0aedca96b8533bbb0b4368564410ff20b17e53b804eb6c1f04a31be4 AS tailscale
+
+FROM debian:bookworm@sha256:1d04200c2ece1d4d75a2a6f8e11ebce7d86a2ae28b34bb2c9cbb3ee9f4953e75
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends \
+       ca-certificates curl iproute2 iptables libatomic1 libczmq4 \
+       libsodium23 libstdc++6 libxml2 libzmq5 procps \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=node-deps /usr/local/ /usr/local/
+COPY --from=node-deps /root/.node-red/ /root/.node-red/
+COPY --from=go-build /out/bin/ /usr/local/bin/
+COPY --from=native-build /out/usr/local/bin/ /usr/local/bin/
+COPY --from=native-build /out/usr/local/lib/ /usr/local/lib/
+COPY --from=tailscale /usr/local/bin/tailscale /usr/local/bin/tailscale
+COPY --from=tailscale /usr/local/bin/tailscaled /usr/local/bin/tailscaled
+COPY --from=sources /usr/local/src/licenses/ /usr/share/doc/wind-farm/licenses/
+COPY vendor/sources.json vendor/base-images.json /usr/share/doc/wind-farm/
+ENV PATH="/root/.node-red/node_modules/.bin:${PATH}"
+RUN ldconfig \
+    && mkdir -p /etc/ot-sim /var/lib/tailscale \
+    && node-red --version \
+    && tailscale version
+WORKDIR /
+EXPOSE 1880
+CMD ["ot-sim-cpu-module", "/etc/ot-sim/config.xml"]

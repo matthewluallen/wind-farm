@@ -1,0 +1,78 @@
+name: Build and smoke-test farm
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, fix/pin-farm-runtime]
+    paths:
+      - .github/workflows/build.yml
+      - .devcontainer/**
+      - .dockerignore
+      - Dockerfile*
+      - docker-compose.yml
+      - configs/**
+      - scripts/**
+      - build/**
+      - vendor/**
+      - package*.json
+  pull_request:
+    paths:
+      - .github/workflows/build.yml
+      - .devcontainer/**
+      - .dockerignore
+      - Dockerfile*
+      - docker-compose.yml
+      - configs/**
+      - scripts/**
+      - build/**
+      - vendor/**
+      - package*.json
+
+permissions:
+  contents: read
+
+concurrency:
+  group: farm-build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-smoke-test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      COMPOSE_PROJECT_NAME: wind-farm-ci
+      # No lab credentials or access to a tailnet are needed by this job.
+      OTSIM_TAILSCALE_AUTHKEY: ""
+    steps:
+      - name: Check out source
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+
+      - name: Show build tools
+        run: |
+          docker version
+          docker compose version
+
+      - name: Build both images from a clean cache
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/wind-farm-validation"
+          docker compose --progress plain build --no-cache 2>&1 \
+            | tee "$RUNNER_TEMP/wind-farm-validation/build.log"
+
+      - name: Check HMI, browser desktop, and packet capture
+        timeout-minutes: 8
+        env:
+          SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/wind-farm-validation
+        run: bash scripts/smoke-test.sh
+
+      - name: Preserve build and smoke-test logs
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: farm-validation-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/wind-farm-validation
+          if-no-files-found: warn
+          retention-days: 7
