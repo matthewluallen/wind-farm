@@ -10,6 +10,7 @@ mkdir -p "$artifact_dir"
 artifact_dir=$(cd -- "$artifact_dir" && pwd)
 project_name="wind-farm-smoke-$$"
 capture_pid=""
+wireshark_id=""
 
 compose() {
   OTSIM_TAILSCALE_AUTHKEY= docker compose --project-directory "$repo_dir" \
@@ -23,6 +24,9 @@ cleanup() {
   if [[ -f "$fixture_dir/compose.json" ]]; then
     compose ps -a > "$artifact_dir/containers.txt" 2>&1
     compose logs --no-color --timestamps > "$artifact_dir/containers.log" 2>&1
+    if [[ -n "$wireshark_id" ]]; then
+      docker top "$wireshark_id" -eo pid,stat,comm,args > "$artifact_dir/wireshark-processes.txt" 2>&1
+    fi
     compose exec -T hmi cat /tmp/farm-smoke-hmi.log > "$artifact_dir/hmi.log" 2>&1
     compose cp wireshark:/tmp/farm-smoke.pcapng "$artifact_dir/capture.pcapng" >/dev/null 2>&1
     compose down --volumes --remove-orphans --timeout 5 > "$artifact_dir/cleanup.log" 2>&1
@@ -32,7 +36,7 @@ cleanup() {
   fi
   if [[ "$status" -ne 0 ]]; then
     printf '\nSmoke test failed. Container and HMI diagnostics:\n' >&2
-    tail -n 100 "$artifact_dir/containers.log" "$artifact_dir/hmi.log" 2>/dev/null >&2
+    tail -n 100 "$artifact_dir/containers.log" "$artifact_dir/hmi.log" >&2 2>/dev/null
   fi
   rm -rf -- "$fixture_dir"
   printf 'Validation logs: %s\n' "$artifact_dir"
@@ -100,6 +104,11 @@ hmi["ports"] = [{"target": port, "host_ip": "127.0.0.1", "protocol": "tcp"}
                 for port in (1880, 8080)]
 assert config["services"]["wireshark"]["network_mode"] == "service:hmi"
 config["name"] = project_name
+# `compose config` expands default network names using the source project. Let
+# Compose regenerate them for the test project instead of sharing the farm's.
+for network in config.get("networks", {}).values():
+    assert not network.get("external"), "Smoke tests must not join external networks"
+    network.pop("name", None)
 
 # Keep the actual farm logic and dashboard. Only remove modules that contact a
 # tailnet or turbine, and disable authentication in this isolated test instance.
@@ -138,8 +147,26 @@ printf 'PASS: Wireshark shares the HMI network namespace (%s)\n' "$hmi_netns"
 
 wireshark_id=$(compose ps -q wireshark)
 gui_ready() {
-  docker top "$wireshark_id" -eo stat,comm 2>/dev/null \
-    | awk '$2 == "wireshark" && $1 !~ /^Z/ { found = 1 } END { exit !found }'
+  # Qt may change the main thread's comm name. Check the executable rather than
+  # a process display name, and reject zombie processes.
+  compose exec -T wireshark python3 - <<'PY'
+from pathlib import Path
+import sys
+
+expected = Path("/usr/bin/wireshark").resolve(strict=True)
+for process in Path("/proc").iterdir():
+    if not process.name.isdigit():
+        continue
+    try:
+        if (process / "exe").resolve(strict=True) != expected:
+            continue
+        state = (process / "stat").read_text().rsplit(")", 1)[1].split()[0]
+        if state != "Z":
+            sys.exit(0)
+    except (FileNotFoundError, PermissionError, ProcessLookupError):
+        continue
+sys.exit(1)
+PY
 }
 wait_for 'Wireshark GUI process' 45 gui_ready
 # Catch a process that appears briefly and exits because X11 was not ready.
